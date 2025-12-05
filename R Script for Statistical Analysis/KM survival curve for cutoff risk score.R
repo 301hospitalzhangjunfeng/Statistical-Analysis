@@ -1,0 +1,16 @@
+library(pROC)
+train_data <- read_excel("E:/PerfusionHabitat/nomogram/RforCox/training_set.xlsx")
+train_data$label <- ifelse(train_data$Time <= 24 & train_data$Status == 1, 1, 0)
+roc_obj <- roc(train_data$label, train_data$HRS)
+best_cutoff <- coords(roc_obj, "best", ret = "threshold", best.method = "youden")
+cat("最佳cutoff值为：", best_cutoff[[1]], "\n")
+train_data$risk_group <- ifelse(train_data$HRS > best_cutoff[[1]], "High", "Low")
+fit_km <- survfit(Surv(Time, Status) ~ risk_group, data = train_data)
+ggsurvplot(fit_km, data = train_data, risk.table = TRUE,  conf.int = TRUE, pval = TRUE, linetype = "strata",  surv.median.line = "hv", legend.labs = c("Low", "High"), xlab = "Time (months)", ylab = "Overall Survival Probability", break.time.by = 6, xlim = c(0, 60), ggtheme = theme_bw(), risk.table.height = 0.25, risk.table.y.text.col = TRUE, risk.table.y.text = FALSE)
+
+
+validation_data <-read_excel("E:/PerfusionHabitat/nomogram/RforCox/nomogram_plot_validation_2.xlsx")
+validation_data$risk_group <- ifelse(validation_data$HRS > best_cutoff[[1]], "High", "Low")
+table(validation_data$risk_group)
+fit_km <- survfit(Surv(Time, Status) ~ risk_group, data = validation_data)
+ggsurvplot(fit_km, data = validation_data, risk.table = TRUE,  conf.int = TRUE, pval = TRUE, linetype = "strata",  surv.median.line = "hv", legend.labs = c("Low", "High"), xlab = "Time (months)", ylab = "Overall Survival Probability", break.time.by = 6, xlim = c(0, 48), ggtheme = theme_bw(), risk.table.height = 0.25, risk.table.y.text.col = TRUE, risk.table.y.text = FALSE)
